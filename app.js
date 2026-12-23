@@ -105,6 +105,7 @@ function updateProgress() {
 function goToStep(n, showErrors) {
   showErrors = showErrors || false;
   if (n < 0 || n > 3) return;
+  if (submitLimiter.sending) return;
   if (n > state.step && !canAdvanceTo(n, showErrors)) return;
   state.step = n;
   updateProgress();
@@ -519,6 +520,7 @@ function renderResumoEnvio() {
   dom.telaSucesso.classList.add('hidden');
   dom.telaSucesso.classList.remove('animate');
   dom.telaErro.classList.add('hidden');
+  envioRequestId = '';
 }
 
 function fileToBase64(file) {
@@ -536,6 +538,69 @@ function fileToBase64(file) {
     reader.onerror = function() { reject(new Error('Erro ao ler o arquivo.')); };
     reader.readAsDataURL(file);
   });
+}
+
+// O mesmo requestId vale para todas as tentativas do mesmo agendamento, para o servidor poder descartar repetidos.
+var envioRequestId = '';
+var ENVIO_TIMEOUT_MS = 120000;
+var MSG_NAO_ENVIADO = 'O agendamento não foi enviado. ';
+var MSG_NAO_CONFIRMADO = 'Não recebemos a confirmação do envio. O agendamento pode ou não ter chegado. Confirme com a nossa equipe antes de tentar novamente.';
+
+function erroEnvio(mensagem) {
+  var e = new Error(mensagem);
+  e.mensagemUsuario = mensagem;
+  return e;
+}
+
+// Resposta esperada do servidor: {"ok":true} ou {"ok":false,"erro":"motivo"}.
+// Devolve true (recebido), false (recusado) ou null (sem confirmação).
+function interpretarResposta(texto) {
+  var r;
+  try { r = JSON.parse(texto); } catch (e) { return null; }
+  if (!r || typeof r !== 'object') return null;
+  var status = String(r.status || r.result || '').toLowerCase();
+  if (r.ok === false || r.success === false || r.erro || r.error || status === 'error' || status === 'erro') return false;
+  if (r.ok === true || r.success === true || status === 'ok' || status === 'success' || status === 'sucesso') return true;
+  return null;
+}
+
+function enviarPayload(payload) {
+  if (navigator.onLine === false) {
+    return Promise.reject(erroEnvio(MSG_NAO_ENVIADO + 'Verifique a sua conexão com a internet e tente novamente.'));
+  }
+  var controle = new AbortController();
+  var timer = setTimeout(function() { controle.abort(); }, ENVIO_TIMEOUT_MS);
+  // Corpo em texto simples: evita a verificação prévia (preflight), que o Apps Script não atende.
+  return fetch(BACKEND_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal: controle.signal
+  }).then(function(resp) {
+    if (!resp.ok) throw erroEnvio(MSG_NAO_CONFIRMADO);
+    return resp.text();
+  }).then(function(texto) {
+    var recebido = interpretarResposta(texto);
+    if (recebido === false) throw erroEnvio(MSG_NAO_ENVIADO + 'O sistema recusou os dados. Tente novamente ou fale com a nossa equipe.');
+    if (recebido !== true) throw erroEnvio(MSG_NAO_CONFIRMADO);
+  }).finally(function() { clearTimeout(timer); });
+}
+
+function mostrarSucesso() {
+  dom.telaEnvio.classList.add('hidden');
+  dom.telaErro.classList.add('hidden');
+  dom.telaSucesso.classList.remove('hidden');
+  dom.telaSucesso.classList.add('animate');
+  envioRequestId = '';
+  try { sessionStorage.removeItem('fobAgendamentoNav'); } catch (e) {}
+  ajustarAlturaPainel();
+}
+
+function mostrarErro(mensagem) {
+  dom.erroMensagem.textContent = mensagem;
+  dom.telaEnvio.classList.add('hidden');
+  dom.telaSucesso.classList.add('hidden');
+  dom.telaErro.classList.remove('hidden');
+  ajustarAlturaPainel();
 }
 
 var submitLimiter = { lastSubmit: 0, minInterval: 5000, sending: false };
@@ -558,10 +623,11 @@ function enviarAgendamento() {
 
   btn.disabled = true;
   spinner.classList.remove('hidden');
-  text.textContent = 'Enviando...';
+  text.textContent = 'Enviando... não feche esta página';
+  if (!envioRequestId) envioRequestId = crypto.randomUUID();
 
   var payload = {
-    requestId: crypto.randomUUID(),
+    requestId: envioRequestId,
     tipo: state.dados.tipo,
     nomeMotorista: state.dados.nomeMotorista,
     cpfMotorista: state.dados.cpfMotorista,
@@ -578,7 +644,9 @@ function enviarAgendamento() {
   Promise.all([
     state.arquivos.motorista ? fileToBase64(state.arquivos.motorista) : Promise.resolve(''),
     state.arquivos.veiculo ? fileToBase64(state.arquivos.veiculo) : Promise.resolve('')
-  ]).then(function(results) {
+  ]).catch(function() {
+    throw erroEnvio(MSG_NAO_ENVIADO + 'Não foi possível ler os documentos anexados. Volte e anexe os arquivos novamente.');
+  }).then(function(results) {
     payload.docMotorista = results[0];
     payload.docMotoristaName = state.arquivos.motorista ? state.arquivos.motorista.name : '';
     payload.docMotoristaType = state.arquivos.motoristaRealType || '';
@@ -586,23 +654,9 @@ function enviarAgendamento() {
     payload.docVeiculoName = state.arquivos.veiculo ? state.arquivos.veiculo.name : '';
     payload.docVeiculoType = state.arquivos.veiculoRealType || '';
 
-    fetch(BACKEND_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      body: JSON.stringify(payload)
-    }).catch(function() {});
-
-    dom.telaEnvio.classList.add('hidden');
-    dom.telaSucesso.classList.remove('hidden');
-    dom.telaSucesso.classList.add('animate');
-    try { sessionStorage.removeItem('fobAgendamentoNav'); } catch (e) {}
-
-  }).catch(function() {
-    dom.telaEnvio.classList.add('hidden');
-    dom.telaSucesso.classList.remove('hidden');
-    dom.telaSucesso.classList.add('animate');
-    try { sessionStorage.removeItem('fobAgendamentoNav'); } catch (e) {}
-
+    return enviarPayload(payload);
+  }).then(mostrarSucesso).catch(function(e) {
+    mostrarErro((e && e.mensagemUsuario) || MSG_NAO_CONFIRMADO);
   }).finally(function() {
     btn.disabled = false;
     spinner.classList.add('hidden');
@@ -665,6 +719,7 @@ function init() {
   dom_bind(dom.btnTentarNovamente, 'click', function() {
     dom.telaErro.classList.add('hidden');
     dom.telaEnvio.classList.remove('hidden');
+    ajustarAlturaPainel();
   });
 
   ['placaVeiculo', 'placaCavalo', 'placaCarreta2'].forEach(function(id) {

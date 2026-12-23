@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agendamento de Carregamento FOB - Multitécnica</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--verde:#008542;--verde-hover:#006b35;--azul:#003366;--fundo-pagina:#f0f4f8;--branco:#fff;--cinza:#9ca3af;--cinza-claro:#e5e7eb;--erro:#dc2626;--laranja:#f97316;--texto:#1f2937;--texto-secundario:#6b7280}
@@ -165,7 +165,7 @@ input.error{border-color:var(--erro)}
 <div class="success-title">Agendamento enviado!</div>
 <p>Seus dados foram recebidos com sucesso. Nossa equipe fará a liberação do carregamento.</p>
 </div>
-<div id="telaErro" class="error-screen hidden">
+<div id="telaErro" class="error-screen hidden" role="alert">
 <div class="error-title">Erro no envio</div>
 <p id="erroMensagem">Não foi possível enviar o agendamento.</p>
 <button type="button" class="btn btn-primary" id="btnTentarNovamente" style="margin-top:16px">Tentar novamente</button>
