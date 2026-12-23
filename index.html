@@ -50,7 +50,7 @@ label{display:block;font-size:.875rem;font-weight:600;color:var(--texto);margin-
 input,select{width:100%;padding:12px 14px;border:1px solid var(--cinza-claro);border-radius:10px;font-size:1rem;font-family:Inter,sans-serif;transition:border-color .2s,box-shadow .2s}
 input:focus,select:focus{outline:none;border-color:var(--verde);box-shadow:0 0 0 3px rgba(0,133,66,.1)}
 :focus-visible{outline:2px solid var(--verde);outline-offset:2px}
-input.error{border-color:var(--erro)}
+input.error,select.error{border-color:var(--erro)}
 .error-msg{color:var(--erro);font-size:.8rem;margin-top:4px;display:none;align-items:center;gap:4px}
 .error-msg.show{display:flex}
 .valid-icon{position:absolute;right:14px;top:38px;color:var(--verde);font-size:1.1rem;display:none}
@@ -136,6 +136,10 @@ input.error{border-color:var(--erro)}
 <div class="form-group"><label for="fileDocMotorista" class="required">Documento do motorista</label>
 <div class="upload-box" id="uploadDocMotorista"><input type="file" id="fileDocMotorista" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden"><div>📄 Clique ou arraste o arquivo aqui</div><div class="upload-info">Imagem (JPG/PNG/WebP) ou PDF, máx. 5MB</div><img class="upload-preview" id="previewDocMotorista" alt="Pré-visualização do documento do motorista"></div>
 <span class="error-msg" id="docMotoristaError">Arquivo obrigatório</span></div>
+<div class="form-group"><label for="ufVeiculo" class="required">UF do CRLV</label>
+<select id="ufVeiculo"><option value="">Selecione...</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select>
+<div class="upload-info">Estado que consta no documento do veículo que você vai anexar</div>
+<span class="error-msg" id="ufVeiculoError">Selecione a UF do CRLV</span></div>
 <div class="form-group"><label for="fileDocVeiculo" class="required">Documento do veículo</label>
 <div class="upload-box" id="uploadDocVeiculo"><input type="file" id="fileDocVeiculo" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden"><div>📄 Clique ou arraste o arquivo aqui</div><div class="upload-info">Imagem (JPG/PNG/WebP) ou PDF, máx. 5MB</div><img class="upload-preview" id="previewDocVeiculo" alt="Pré-visualização do documento do veículo"></div>
 <span class="error-msg" id="docVeiculoError">Arquivo obrigatório</span></div>
@@ -146,7 +150,7 @@ input.error{border-color:var(--erro)}
 <h2 class="step-title">Revisão</h2>
 <p class="step-subtitle">Confira os dados antes de enviar</p>
 <div id="reviewContent"></div>
-<div id="alertaICMS" class="alert hidden"><span aria-hidden="true">⚠️</span><div><strong>Atenção:</strong> Placa fora de Minas Gerais. Verifique as obrigações de ICMS interestadual antes do carregamento.</div></div>
+<div id="alertaICMS" class="alert hidden"><span aria-hidden="true">⚠️</span><div><strong>Atenção:</strong> Veículo registrado fora de Minas Gerais. Verifique as obrigações de ICMS interestadual antes do carregamento.</div></div>
 <div class="checklist"><p style="font-weight:600;margin-bottom:10px">Checklist de segurança (obrigatório)</p>
 <div class="checklist-item"><input type="checkbox" id="checkCNH"><label for="checkCNH">Possuo CNH válida e na categoria correta</label></div>
 <div class="checklist-item"><input type="checkbox" id="checkCRLV"><label for="checkCRLV">CRLV do veículo encontra-se em dia</label></div>

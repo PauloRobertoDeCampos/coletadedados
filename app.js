@@ -14,6 +14,7 @@ function cacheDom() {
     'pisNis','pisNisError',
     'celular','celularIcon','celularError',
     'tipoVeiculo','tipoVeiculoError',
+    'ufVeiculo','ufVeiculoError',
     'placaVeiculo','placaVeiculoIcon','placaVeiculoError',
     'placaCavalo','placaCavaloIcon','placaCavaloError',
     'placaCarreta2','placaCarreta2Icon','placaCarreta2Error',
@@ -241,22 +242,6 @@ function attachMask(id, maskFn, validator) {
   el.addEventListener('blur', function() { toggleValid(id, validator(el.value)); });
 }
 
-var MG_PREFIXES = new Set([
-  'GAL','GZM','HOK','MMM','NBP','NLO','NRA','NTC','NXK','NYG','NZA',
-  'OAK','OBR','OVR','PBU','PDV','PKB','PMR','POO','PPT','PRG','PTU',
-  'PUA','PVR','RBB','RFG','RHD','RLE','RNI','RPA','RSI','SAJ','SCL',
-  'SDI','SFR','SGC','SHY','SJK','SLR','SMA','SNB','SPO','SRO','SSA',
-  'STD','SUL','SXM','SYI','TAD','TBO','TCV','TEO','TFA','TGO','THA',
-  'TIB','TJO','TKM','TLC','TMO','TNA','TOA','TPQ','TQI','TRA','TSI',
-  'TTO','TUA','TVB','TWS','TXF','TYI','TZA'
-]);
-
-function getUFPlaca(placa) {
-  var letras = (placa || '').replace(/[^A-Z]/g, '').slice(0, 3).toUpperCase();
-  if (letras.length < 3) return null;
-  return MG_PREFIXES.has(letras) ? 'MG' : 'OUT';
-}
-
 var FILE_SIGNATURES = [
   { type: 'application/pdf', bytes: [0x25, 0x50, 0x44, 0x46] },
   { type: 'image/jpeg', bytes: [0xFF, 0xD8, 0xFF] },
@@ -406,6 +391,9 @@ function validarDados(showErrors) {
     ok = toggleValid('placaCarreta2', validarPlaca(dom.placaCarreta2.value)) && ok;
   }
 
+  ok = toggleValid('ufVeiculo', !!dom.ufVeiculo.value) && ok;
+  dom.ufVeiculoError.classList.toggle('show', !dom.ufVeiculo.value);
+
   ['motorista', 'veiculo'].forEach(function(k) {
     var errId = 'doc' + k.charAt(0).toUpperCase() + k.slice(1) + 'Error';
     var err = dom[errId];
@@ -456,7 +444,8 @@ function renderReview() {
     tipoVeiculo: tipoVeiculo,
     placaVeiculo: dom.placaVeiculo.value,
     placaCavalo: mostraCavalo ? dom.placaCavalo.value : '',
-    placaCarreta2: mostraCarreta2 ? dom.placaCarreta2.value : ''
+    placaCarreta2: mostraCarreta2 ? dom.placaCarreta2.value : '',
+    ufVeiculo: dom.ufVeiculo.value
   };
 
   var section = document.createElement('div');
@@ -484,12 +473,12 @@ function renderReview() {
     section.appendChild(reviewItem('Placa da carreta', state.dados.placaVeiculo));
   }
 
+  section.appendChild(reviewItem('UF do CRLV', state.dados.ufVeiculo));
+
   dom.reviewContent.innerHTML = '';
   dom.reviewContent.appendChild(section);
 
-  var placa = state.dados.placaVeiculo;
-  var ufPlaca = getUFPlaca(placa);
-  dom.alertaICMS.classList.toggle('hidden', !placa || ufPlaca === 'MG');
+  dom.alertaICMS.classList.toggle('hidden', state.dados.ufVeiculo === 'MG');
 }
 
 function renderResumoEnvio() {
@@ -512,6 +501,7 @@ function renderResumoEnvio() {
     resumoVeiculo += ' - Cavalo: ' + state.dados.placaCavalo + ' / Carreta: ' + state.dados.placaVeiculo;
   }
   section.appendChild(reviewItem('Veiculo', resumoVeiculo));
+  section.appendChild(reviewItem('UF do CRLV', state.dados.ufVeiculo));
 
   dom.resumoEnvio.innerHTML = '';
   dom.resumoEnvio.appendChild(section);
@@ -572,6 +562,7 @@ function enviarAgendamento() {
     placaVeiculo: state.dados.placaVeiculo,
     placaCavalo: state.dados.placaCavalo,
     placaCarreta2: state.dados.placaCarreta2 || '',
+    ufVeiculo: state.dados.ufVeiculo,
     checklist: 'CNH valida, CRLV em dia, EPIs'
   };
 
@@ -648,6 +639,7 @@ function init() {
   setupUpload('fileDocVeiculo', 'uploadDocVeiculo', 'previewDocVeiculo', 'veiculo');
 
   dom_bind(dom.tipoVeiculo, 'change', atualizarCamposPlaca);
+  dom_bind(dom.ufVeiculo, 'change', function() { toggleValid('ufVeiculo', !!dom.ufVeiculo.value); });
 
   dom_bind(dom.btnProximo2, 'click', function() { goToStep(2, true); });
   dom_bind(dom.btnVoltar2, 'click', function() { goToStep(0); });
