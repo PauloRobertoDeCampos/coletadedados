@@ -401,6 +401,7 @@ function validarDados(showErrors) {
     else err.classList.remove('show');
   });
 
+  ajustarAlturaPainel();
   if (!ok && showErrors) {
     showToast('Verifique os campos destacados.', 'error');
   }
